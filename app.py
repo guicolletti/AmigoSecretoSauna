@@ -176,6 +176,31 @@ def _storage_headers(extra=None):
 CONTENT_TYPES = {"png": "image/png", "jpg": "image/jpeg", "gif": "image/gif", "webp": "image/webp"}
 
 
+def ensure_bucket():
+    """Cria o bucket privado de imagens no Supabase, se ainda não existir."""
+    if not USE_SUPABASE_STORAGE:
+        return
+    try:
+        resp = requests.get(f"{SUPABASE_URL}/storage/v1/bucket/{SUPABASE_BUCKET}",
+                            headers=_storage_headers(), timeout=15)
+        if resp.ok:
+            if resp.json().get("public"):
+                print(f"[aviso] O bucket '{SUPABASE_BUCKET}' está PÚBLICO no Supabase. "
+                      "Desligue 'Public bucket' para as imagens ficarem privadas.")
+            return
+        resp = requests.post(
+            f"{SUPABASE_URL}/storage/v1/bucket", headers=_storage_headers(),
+            json={"id": SUPABASE_BUCKET, "name": SUPABASE_BUCKET, "public": False,
+                  "file_size_limit": MAX_IMAGE_MB * 1024 * 1024,
+                  "allowed_mime_types": list(CONTENT_TYPES.values())},
+            timeout=15,
+        )
+        resp.raise_for_status()
+        print(f"Bucket '{SUPABASE_BUCKET}' criado no Supabase.")
+    except requests.RequestException as exc:
+        print(f"[aviso] Não consegui verificar/criar o bucket '{SUPABASE_BUCKET}': {exc}")
+
+
 def storage_save(filename, data, ext):
     if USE_SUPABASE_STORAGE:
         resp = requests.post(
@@ -214,6 +239,9 @@ def storage_response(filename):
             abort(404)
         return redirect(f"{SUPABASE_URL}/storage/v1{resp.json()['signedURL']}")
     return send_from_directory(UPLOAD_DIR, filename)
+
+
+ensure_bucket()
 
 
 def get_setting(key):
@@ -618,9 +646,13 @@ def admin():
         "FROM users u ORDER BY u.participating DESC, lower(u.display_name)"
     ).fetchall()
     dl = deadline()
+    images_by_user = {}
+    for img in db().execute("SELECT * FROM images ORDER BY id").fetchall():
+        images_by_user.setdefault(img["user_id"], []).append(img)
     return render_template(
         "admin.html",
         users=users,
+        images_by_user=images_by_user,
         participant_count=sum(u["participating"] for u in users),
         deadline=dl,
         deadline_input=dl.strftime("%Y-%m-%dT%H:%M") if dl else "",

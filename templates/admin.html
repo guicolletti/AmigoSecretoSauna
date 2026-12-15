@@ -66,4 +66,47 @@
     </tbody>
   </table>
 </section>
+
+<section class="card">
+  <h2>🎁 O que cada um pediu</h2>
+  <p class="muted">Só admins veem esta lista.</p>
+  {% for u in users if u.participating %}
+    <details class="wish-item">
+      <summary>
+        <img class="avatar" src="{{ u.avatar_url }}" alt="">
+        <strong>{{ u.display_name }}</strong>
+        <span class="muted">· {{ 'escreveu o pedido' if u.wishlist else 'sem pedido' }}{% if u.image_count %} · {{ u.image_count }} imagem(ns){% endif %}</span>
+      </summary>
+      {% if u.wishlist %}
+        <div class="wishlist">{{ u.wishlist }}</div>
+      {% else %}
+        <p class="muted">Ainda não escreveu nada.</p>
+      {% endif %}
+      {% set imgs = images_by_user.get(u.discord_id, []) %}
+      {% if imgs %}
+        <div class="gallery">
+          {% for img in imgs %}
+            <a href="{{ url_for('uploaded', filename=img.filename) }}" target="_blank" rel="noopener">
+              <img src="{{ url_for('uploaded', filename=img.filename) }}" alt="Referência de {{ u.display_name }}" loading="lazy">
+            </a>
+          {% endfor %}
+        </div>
+      {% endif %}
+    </details>
+  {% else %}
+    <p class="muted">Ninguém está participando ainda.</p>
+  {% endfor %}
+  {% if participant_count %}
+  <p class="small"><a href="#" id="toggle-all">Abrir todos</a></p>
+  <script>
+    document.getElementById('toggle-all').addEventListener('click', function (e) {
+      e.preventDefault();
+      const items = document.querySelectorAll('.wish-item');
+      const open = [...items].some(d => !d.open);
+      items.forEach(d => d.open = open);
+      this.textContent = open ? 'Fechar todos' : 'Abrir todos';
+    });
+  </script>
+  {% endif %}
+</section>
 {% endblock %}

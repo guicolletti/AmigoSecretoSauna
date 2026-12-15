@@ -116,6 +116,14 @@ tr.dim td { opacity: .5; }
 code { background: #0f1a17; padding: 2px 6px; border-radius: 6px; }
 .small { font-size: .85rem; }
 
+.wish-item { border-top: 1px solid var(--line); padding: 10px 0; }
+.wish-item:first-of-type { border-top: 0; }
+.wish-item summary { cursor: pointer; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; list-style: none; }
+.wish-item summary::-webkit-details-marker { display: none; }
+.wish-item summary::before { content: "▸"; color: var(--gold); transition: transform .15s; }
+.wish-item[open] summary::before { transform: rotate(90deg); }
+.wish-item .wishlist { margin: 12px 0; }
+
 /* ------------------------------------------------------ página inicial */
 .home-hero { text-align: center; padding: 48px 8px 24px; position: relative; z-index: 1; }
 .home-hero h1 { font-size: clamp(2.4rem, 7vw, 4rem); margin: 8px 0; text-shadow: 0 4px 24px rgba(242,193,78,.25); }
