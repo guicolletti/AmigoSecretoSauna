@@ -135,7 +135,7 @@ code { background: #0f1a17; padding: 2px 6px; border-radius: 6px; }
   box-shadow: 0 8px 0 #7d2125, 0 14px 40px rgba(224,71,76,.45);
   animation: pulse 2.2s ease-in-out infinite; transition: transform .1s, box-shadow .1s;
 }
-.btn-giant:hover { transform: translateY(-2px) scale(1.03); }
+.btn-giant:hover { transform: translateY(-2px) scale(1.03); box-shadow: none;}
 .btn-giant:active { transform: translateY(6px); box-shadow: 0 2px 0 #7d2125, 0 6px 20px rgba(224,71,76,.4); }
 @keyframes pulse {
   0%, 100% { box-shadow: 0 8px 0 #7d2125, 0 14px 40px rgba(224,71,76,.35); }
