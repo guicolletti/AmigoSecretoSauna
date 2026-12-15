@@ -34,7 +34,7 @@ DISCORD_API = "https://discord.com/api/v10"
 
 ADMIN_IDS = {x.strip() for x in os.environ.get("ADMIN_DISCORD_IDS", "").split(",") if x.strip()}
 TZ = ZoneInfo(os.environ.get("TIMEZONE", "America/Sao_Paulo"))
-EVENT_NAME = os.environ.get("EVENT_NAME", "Amigo Secreto")
+EVENT_NAME = os.environ.get("EVENT_NAME", "Amigo Secreto da Sauna")
 DEV_LOGIN = os.environ.get("DEV_LOGIN") == "1"  # login falso para testes. NUNCA em produção.
 
 # Supabase (produção). Sem isso, usa SQLite e a pasta data/ (desenvolvimento local).
