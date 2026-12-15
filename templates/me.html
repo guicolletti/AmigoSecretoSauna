@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block title %}Meu perfil · {{ event_name }}{% endblock %}
+{% block content %}
+
+{# ------------------------------------------------ resultado do sorteio #}
+{% if receiver %}
+<section class="card reveal" id="reveal">
+  <h2>🎉 Seu amigo secreto</h2>
+  <button class="btn" id="reveal-btn" type="button">Clique para revelar</button>
+  <div class="reveal-body hidden" id="reveal-body">
+    <div class="person">
+      <img class="avatar big" src="{{ receiver.avatar_url }}" alt="">
+      <div>
+        <div class="person-name">{{ receiver.display_name }}</div>
+        <div class="muted">@{{ receiver.username }}</div>
+      </div>
+    </div>
+    <h3>O que essa pessoa quer</h3>
+    {% if receiver.wishlist %}
+      <div class="wishlist">{{ receiver.wishlist }}</div>
+    {% else %}
+      <p class="muted">Ainda não escreveu nada. Dá uma olhada de novo mais tarde!</p>
+    {% endif %}
+    {% if receiver_images %}
+      <h3>Referências</h3>
+      <div class="gallery">
+        {% for img in receiver_images %}
+          <a href="{{ url_for('uploaded', filename=img.filename) }}" target="_blank" rel="noopener">
+            <img src="{{ url_for('uploaded', filename=img.filename) }}" alt="Referência">
+          </a>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </div>
+</section>
+<script>
+  document.getElementById('reveal-btn').addEventListener('click', function () {
+    document.getElementById('reveal-body').classList.remove('hidden');
+    this.remove();
+  });
+</script>
+{% elif drawn_at and not me.participating %}
+<section class="card"><p>O sorteio já aconteceu e você não estava participando.</p></section>
+{% endif %}
+
+{# ------------------------------------------------------------- status #}
+<section class="card status">
+  {% if me.participating %}
+    <span class="pill ok">✅ Você está participando</span>
+  {% else %}
+    <span class="pill">Você ainda não está participando</span>
+  {% endif %}
+  <span class="muted">{{ participant_count }} participante(s)</span>
+  {% if drawn_at %}
+    <span class="muted">· Sorteio feito em {{ drawn_at|br_datetime }}</span>
+  {% elif deadline %}
+    <span class="muted">· Inscrições {{ 'até' if signups_open else 'encerradas em' }} {{ deadline|br_datetime }}</span>
+  {% endif %}
+</section>
+
+{# -------------------------------------------------------------- perfil #}
+<section class="card">
+  <h2>Meus dados</h2>
+  <form method="post" action="{{ url_for('save_profile') }}">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    <label>Seu nome
+      <input name="display_name" value="{{ me.display_name }}" maxlength="60" required>
+    </label>
+    <label>O que você quer ganhar?
+      <textarea name="wishlist" rows="7" maxlength="4000"
+        placeholder="Ex.: um desenho do meu personagem, livro X, caneca de gato, tamanho M...">{{ me.wishlist }}</textarea>
+    </label>
+    <div class="row">
+      {% if not me.participating and signups_open %}
+        <button class="btn" name="join" value="1">Salvar e participar 🎁</button>
+      {% else %}
+        <button class="btn">Salvar</button>
+      {% endif %}
+    </div>
+  </form>
+  {% if not me.participating and not signups_open and not drawn_at %}
+    <p class="muted">As inscrições estão fechadas.</p>
+  {% endif %}
+</section>
+
+{# ------------------------------------------------------------- imagens #}
+<section class="card">
+  <h2>Imagens de referência</h2>
+  <p class="muted">Quer um desenho? Mande referências! Só você, quem te tirar e o admin veem as imagens.
+    Até {{ max_images }} imagens, {{ max_image_mb }} MB cada (PNG, JPG, GIF, WEBP).</p>
+
+  {% if images %}
+  <div class="gallery">
+    {% for img in images %}
+      <figure>
+        <a href="{{ url_for('uploaded', filename=img.filename) }}" target="_blank" rel="noopener">
+          <img src="{{ url_for('uploaded', filename=img.filename) }}" alt="Minha referência">
+        </a>
+        <form method="post" action="{{ url_for('delete_image', image_id=img.id) }}">
+          <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+          <button class="link danger" onclick="return confirm('Remover esta imagem?')">Remover</button>
+        </form>
+      </figure>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if images|length < max_images %}
+  <form method="post" action="{{ url_for('upload_images') }}" enctype="multipart/form-data" class="row">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    <input type="file" name="images" accept="image/png,image/jpeg,image/gif,image/webp" multiple required>
+    <button class="btn secondary">Enviar</button>
+  </form>
+  {% endif %}
+</section>
+
+{% if me.participating and not drawn_at %}
+<form method="post" action="{{ url_for('leave') }}" class="center">
+  <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+  <button class="link danger" onclick="return confirm('Sair do amigo secreto?')">Sair do amigo secreto</button>
+</form>
+{% endif %}
+{% endblock %}

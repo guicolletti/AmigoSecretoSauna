@@ -1,0 +1,36 @@
+services:
+  - type: web
+    name: amigo-secreto
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python app.py
+    healthCheckPath: /
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.8"
+      - key: HOST
+        value: 0.0.0.0
+      - key: TIMEZONE
+        value: America/Sao_Paulo
+      - key: EVENT_NAME
+        value: Amigo Secreto
+      - key: SECRET_KEY
+        generateValue: true
+      # Preencha estes no painel do Render (Environment):
+      - key: DISCORD_CLIENT_ID
+        sync: false
+      - key: DISCORD_CLIENT_SECRET
+        sync: false
+      - key: DISCORD_REDIRECT_URI
+        sync: false
+      - key: ADMIN_DISCORD_IDS
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SECRET_KEY
+        sync: false
+      - key: SUPABASE_BUCKET
+        value: referencias

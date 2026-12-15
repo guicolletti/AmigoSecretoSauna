@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Admin · {{ event_name }}{% endblock %}
+{% block content %}
+<h1>Painel do admin</h1>
+
+<div class="grid2">
+  <section class="card">
+    <h2>📅 Prazo de inscrição</h2>
+    <p class="muted">
+      {% if deadline %}Atual: <strong>{{ deadline|br_datetime }}</strong>
+        ({{ 'aberto' if signups_open else 'encerrado' }})
+      {% else %}Sem prazo: inscrições abertas até o sorteio.{% endif %}
+    </p>
+    <form method="post" action="{{ url_for('admin_deadline') }}" class="row">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <input type="datetime-local" name="deadline" value="{{ deadline_input }}">
+      <button class="btn">Salvar</button>
+      {% if deadline %}<button class="btn secondary" name="clear" value="1">Remover prazo</button>{% endif %}
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>🎲 Sorteio</h2>
+    {% if drawn_at %}
+      <p>Sorteio feito em <strong>{{ drawn_at|br_datetime }}</strong>. Os pares ficam em segredo — nem o admin vê.</p>
+      <form method="post" action="{{ url_for('admin_reset') }}">
+        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        <button class="btn danger" onclick="return confirm('Desfazer o sorteio? Todo mundo perde o resultado atual.')">Desfazer sorteio</button>
+      </form>
+    {% else %}
+      <p>{{ participant_count }} participante(s). Mínimo: {{ min_participants }}.</p>
+      {% if signups_open and deadline %}
+        <p class="muted">Obs.: o prazo ainda não acabou, mas você pode sortear quando quiser. Depois do sorteio ninguém mais entra.</p>
+      {% endif %}
+      <form method="post" action="{{ url_for('admin_draw') }}">
+        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        <button class="btn" {{ 'disabled' if participant_count < min_participants }}
+          onclick="return confirm('Sortear agora com {{ participant_count }} participantes?')">Sortear agora</button>
+      </form>
+    {% endif %}
+  </section>
+</div>
+
+<section class="card">
+  <h2>👥 Pessoas ({{ users|length }})</h2>
+  <table>
+    <thead><tr><th></th><th>Nome</th><th>Discord</th><th>Desejos</th><th>Imagens</th><th>Participa</th></tr></thead>
+    <tbody>
+      {% for u in users %}
+      <tr class="{{ '' if u.participating else 'dim' }}">
+        <td><img class="avatar" src="{{ u.avatar_url }}" alt=""></td>
+        <td>{{ u.display_name }}</td>
+        <td class="muted">@{{ u.username }}<br><small>{{ u.discord_id }}</small></td>
+        <td>{{ '✔' if u.wishlist else '—' }}</td>
+        <td>{{ u.image_count }}</td>
+        <td>
+          <form method="post" action="{{ url_for('admin_toggle', discord_id=u.discord_id) }}">
+            <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+            <button class="link" {{ 'disabled' if drawn_at }}>{{ 'Sim — remover' if u.participating else 'Não — incluir' }}</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" class="muted">Ninguém entrou ainda.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

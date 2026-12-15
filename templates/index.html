@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block content %}
+{# Destino e texto do botão principal #}
+{% if me %}
+  {% set cta_url = url_for('me') %}
+  {% if drawn_at and me.participating %}{% set cta_text = 'Ver quem eu tirei 🎉' %}
+  {% elif not me.participating and signups_open %}{% set cta_text = 'Participar' %}
+  {% else %}{% set cta_text = 'Ver meu perfil' %}{% endif %}
+{% else %}
+  {% set cta_url = url_for('login') if discord_ready else (url_for('dev_login') if dev_login else '') %}
+  {% if drawn_at %}{% set cta_text = 'Entrar e ver quem eu tirei' %}
+  {% elif signups_open %}{% set cta_text = 'Participar' %}
+  {% else %}{% set cta_text = 'Entrar' %}{% endif %}
+{% endif %}
+
+<div class="snow" aria-hidden="true"></div>
+
+<section class="home-hero">
+  <div class="hero-emoji">🎄🎁✨</div>
+  <h1>{{ event_name }}</h1>
+  <p class="lead">Entre com o Discord, diga o que você quer ganhar e espere o sorteio!</p>
+
+  {% if cta_url %}
+    <a class="btn-giant" href="{{ cta_url }}">{{ cta_text }}</a>
+  {% else %}
+    <p class="flash error">O login do Discord ainda não foi configurado (veja o README).</p>
+  {% endif %}
+
+  <div class="stats">
+    <div class="stat"><strong>{{ participant_count }}</strong><span>participante{{ 's' if participant_count != 1 }}</span></div>
+    {% if drawn_at %}
+      <div class="stat"><strong>✅</strong><span>sorteio feito</span></div>
+    {% elif deadline and signups_open %}
+      <div class="stat"><strong id="countdown" data-deadline="{{ deadline_iso }}">…</strong><span>até fechar ({{ deadline|br_datetime }})</span></div>
+    {% elif deadline %}
+      <div class="stat"><strong>🔒</strong><span>inscrições encerradas</span></div>
+    {% else %}
+      <div class="stat"><strong>🟢</strong><span>inscrições abertas</span></div>
+    {% endif %}
+  </div>
+</section>
+
+{# ----------------------------------------------------------------- GIFs #}
+{% if gifs %}
+<section class="gif-row">
+  {% for g in gifs %}
+    <img class="gif-card" src="{{ url_for('static', filename='gifs/' ~ g) }}" alt=""
+         style="--i: {{ loop.index0 }}" loading="lazy">
+  {% endfor %}
+</section>
+{% elif me_is_admin or dev_login %}
+<p class="center muted small">Dica (só você vê): coloque GIFs em <code>static/gifs/</code> e eles aparecem aqui.</p>
+{% endif %}
+
+{# ------------------------------------------------------- como funciona #}
+<section class="steps">
+  <div class="step card"><div class="step-n">1</div><h3>Entre</h3><p>Login com o Discord. Seu nome já vem preenchido.</p></div>
+  <div class="step card"><div class="step-n">2</div><h3>Peça</h3><p>Escreva o que quer ganhar e mande imagens de referência.</p></div>
+  <div class="step card"><div class="step-n">3</div><h3>Descubra</h3><p>Depois do sorteio, veja quem você tirou e o que a pessoa quer.</p></div>
+</section>
+
+{% if dev_login and not me %}
+  <p class="center"><a class="muted" href="{{ url_for('dev_login') }}">Login de teste (DEV)</a></p>
+{% endif %}
+
+<script>
+  // Contagem regressiva até o prazo
+  const cd = document.getElementById('countdown');
+  if (cd) {
+    const end = new Date(cd.dataset.deadline).getTime();
+    const tick = () => {
+      let s = Math.max(0, Math.floor((end - Date.now()) / 1000));
+      if (s === 0) { cd.textContent = 'encerrado'; return; }
+      const d = Math.floor(s / 86400); s %= 86400;
+      const h = Math.floor(s / 3600); s %= 3600;
+      const m = Math.floor(s / 60); s %= 60;
+      cd.textContent = d ? `${d}d ${h}h ${m}min` : `${h}h ${m}min ${s}s`;
+      setTimeout(tick, 1000);
+    };
+    tick();
+  }
+  // Neve
+  const snow = document.querySelector('.snow');
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    for (let i = 0; i < 40; i++) {
+      const f = document.createElement('span');
+      f.textContent = Math.random() < .5 ? '❄' : '•';
+      f.style.left = Math.random() * 100 + 'vw';
+      f.style.fontSize = (8 + Math.random() * 14) + 'px';
+      f.style.animationDuration = (8 + Math.random() * 10) + 's';
+      f.style.animationDelay = (-Math.random() * 18) + 's';
+      f.style.opacity = .3 + Math.random() * .5;
+      snow.appendChild(f);
+    }
+  }
+</script>
+{% endblock %}
